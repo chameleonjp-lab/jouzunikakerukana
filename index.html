@@ -209,7 +209,7 @@ async function submitScoreAndLoadRanking(totalAccuracy,elapsed){
   if(state.screen!=="result"||state.lastResultType!=="clear"||state.results.length!==TOTAL_QUESTIONS||!state.play||state.scoreSubmitted)return;
   const play=state.play;
   const isCurrent=()=>state.screen==="result"&&state.lastResultType==="clear"&&state.play===play;
-  state.scoreSubmitted=true;state.submitInProgress=true;setResultActionsVisible(false);
+  state.scoreSubmitted=true;state.submitInProgress=true;setResultActionsVisible(true);
   el.rankingSummary.textContent=play.name?t("rankSending"):t("guest");
   el.rankingStatus.textContent=t("rankLoading");
   const metadata={accuracy:Math.round(totalAccuracy*10)/10,elapsed};
