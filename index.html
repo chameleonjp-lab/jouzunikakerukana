@@ -254,9 +254,22 @@ function formatMetadata(metadata){const accuracy=Number(metadata.accuracy),elaps
 function switchRankingTab(tab){state.rankingTab=tab==="first"?"first":"best";const bestActive=state.rankingTab==="best";el.bestRankingTab.classList.toggle("is-active",bestActive);el.firstRankingTab.classList.toggle("is-active",!bestActive);el.bestRankingPanel.classList.toggle("is-active",bestActive);el.firstRankingPanel.classList.toggle("is-active",!bestActive);}
 function resetRankingArea(){el.rankingSummary.textContent="";el.rankingStatus.textContent=t("rankLoading");el.bestRankingList.innerHTML="";el.firstRankingList.innerHTML="";state.rankingTab="best";switchRankingTab("best");}
 function setResultActionsVisible(visible){el.resultActions.classList.toggle("is-hidden",!visible);[el.shareResultButton,el.restartButton,el.finishButton].forEach((button)=>{button.disabled=!visible;});}
-function saveBestScore(score){const data=loadSaveData();if(data.bestScore===null||score>data.bestScore)data.bestScore=score;data.lastResult="clear";try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch{}}
-function saveLastRetire(){const data=loadSaveData();data.lastResult="retire";try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch{}updateHomeScore();}
-function loadSaveData(){try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return{bestScore:null,lastResult:"none"};const data=JSON.parse(raw);return{bestScore:typeof data.bestScore==="number"?data.bestScore:null,lastResult:data.lastResult||"none"};}catch{return{bestScore:null,lastResult:"none"};}}
+function saveBestScore(score){const data=loadSaveData(true);if(!data)return;if(data.bestScore===null||score>data.bestScore)data.bestScore=score;data.lastResult="clear";try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch{}}
+function saveLastRetire(){const data=loadSaveData(true);if(data){data.lastResult="retire";try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch{}}updateHomeScore();}
+function loadSaveData(forWrite=false){
+  const empty={bestScore:null,lastResult:"none"};
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw===null)return empty;
+    const data=JSON.parse(raw);
+    // An unreadable or unknown record is not the same as no saved record.
+    if(forWrite&&(!data||typeof data!=="object"||Array.isArray(data)||
+      !Object.hasOwn(data,"bestScore")||(data.bestScore!==null&&!Number.isFinite(data.bestScore))||
+      (Object.hasOwn(data,"lastResult")&&!["none","clear","retire"].includes(data.lastResult))||
+      Object.keys(data).some(key=>key!=="bestScore"&&key!=="lastResult")))return null;
+    return{bestScore:typeof data.bestScore==="number"?data.bestScore:null,lastResult:data.lastResult||"none"};
+  }catch{return forWrite?null:empty;}
+}
 function updateHomeScore(){const data=loadSaveData();el.bestScoreText.textContent=data.bestScore===null?t("noBest"):formatAccuracy(data.bestScore);el.lastResultText.textContent=data.bestScore===null&&data.lastResult==="retire"?t("lastRetired"):"";}
 function formatAccuracy(value){return `${Number(value).toFixed(1)}%`;}
 function homeShareText(){return[t("title"),t("genre"),GAME_URL].join("\n");}
