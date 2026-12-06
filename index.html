@@ -32,6 +32,7 @@
 .ranking-detail-link{display:flex;align-items:center;justify-content:center;min-height:46px;text-align:center;white-space:normal;overflow-wrap:anywhere;text-decoration:none}
 .ranking-detail-link:focus-visible{outline:3px solid #124b95;outline-offset:2px}
 .ranking-detail-result{margin-block:12px}
+#drawingSharePanel[hidden],#drawingShareSave[hidden]{display:none}#drawingSharePanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 11px;text-align:left}#drawingSharePanel summary{min-height:44px;line-height:1.4;align-content:center;cursor:pointer;font-weight:750}#drawingSharePanel p{margin:0 0 8px;font-size:.9rem}#drawingSharePanel p:empty{display:none}#drawingSharePanel a{white-space:normal;text-align:center}
 </style>
 </head>
 <body>
@@ -43,7 +44,7 @@
 <section id="practiceScreen" class="screen" aria-labelledby="practiceTitle"><div class="top-row"><div class="top-info"><p id="practiceCountdownText" data-i18n="practiceRemain" data-i18n-n="5" class="practice-count">練習：あと5秒</p><p class="timer-text" data-i18n="freeDraw">自由に線を描いて試せます</p></div></div><h1 id="practiceTitle" class="play-title" data-i18n="practiceBoard">練習ホワイトボード</h1><p class="hint" data-i18n="practiceHint">本番前に、指でなぞる感覚を少しだけ試してください。</p><div class="canvas-wrap"><canvas id="practiceCanvas" aria-label="練習用ホワイトボード" data-i18n-aria="practiceBoard"></canvas></div><div class="game-actions"><p class="hint" data-i18n="practiceAuto">5秒後に自動で本番カウントへ進みます。</p></div></section>
 <section id="countdownScreen" class="screen" aria-labelledby="countdownNumber"><div class="card count-card"><div><p id="countdownNumber" class="count-number">3</p><p class="count-caption" data-i18n="starting">本番が始まります</p></div></div></section>
 <section id="gameScreen" class="screen" aria-labelledby="gameTitle"><div class="top-row"><div class="top-info"><p id="elapsedText" data-i18n="seconds" data-i18n-n="0.0" class="timer-text">0.0秒</p><p id="questionCounter" data-i18n="gameCounter" data-i18n-n="1" class="question-counter">第1問 / 8問</p></div><button id="retireButton" class="retire-button" type="button" data-i18n="retire">リタイア</button></div><h1 id="gameTitle" data-i18n-shape-preview class="play-title">お題：縦線 <span class="title-symbol">｜</span></h1><p id="gameHint" class="hint" data-i18n="trace">点を通るように、一筆でなぞってください。</p><div class="canvas-wrap"><canvas id="drawCanvas" aria-label="図形を描くエリア" data-i18n-aria="canvas"></canvas></div><div class="game-actions"><button id="submitButton" class="button primary" type="button" disabled data-i18n="decide">決定</button></div></section>
-<section id="resultScreen" class="screen" aria-labelledby="resultTitle"><div class="card"><p class="eyebrow" data-i18n="result">結果</p><h1 id="resultTitle" data-i18n="title">上手に描けるかな？</h1><p id="resultStatus" class="result-status" data-i18n="clear">結果：クリア</p><div class="score-box"><p id="finalScoreLabel" class="score-label" data-i18n="totalScore">総合スコア</p><p id="totalScore" class="total-score">0.0%</p></div><div class="result-meta"><div class="meta-row"><span data-i18n="accuracy">精度</span><strong id="resultAccuracy">0.0%</strong></div><div class="meta-row"><span data-i18n="elapsed">タイム</span><strong id="resultElapsed" data-i18n="seconds" data-i18n-n="0">0秒</strong></div><div class="meta-row"><span data-i18n="answered">回答数</span><strong id="answeredCount">0 / 8</strong></div></div><div id="rankingSummary" class="ranking-summary" aria-live="polite"></div><section id="rankingSection" class="ranking-wrap" aria-labelledby="rankingTitle"><h2 id="rankingTitle" data-i18n="scoreRank">ランキング</h2><div class="ranking-tabs" role="tablist" aria-label="ランキング切り替え" data-i18n-aria="rankTabs"><button id="bestRankingTab" class="tab-button is-active" type="button" data-ranking-tab="best" data-i18n="bestScore">最高スコア</button><button id="firstRankingTab" class="tab-button" type="button" data-ranking-tab="first" data-i18n="first">初挑戦</button></div><p id="rankingStatus" class="ranking-status" data-i18n="rankLoading">ランキングを取得中です。</p><div id="bestRankingPanel" class="ranking-panel is-active"><ul id="bestRankingList" class="ranking-list"></ul></div><div id="firstRankingPanel" class="ranking-panel"><ul id="firstRankingList" class="ranking-list"></ul></div></section><section id="detailSection" class="result-list-wrap" aria-labelledby="detailTitle"><h2 id="detailTitle" data-i18n="scoreDetails">各図形の一致度</h2><ul id="resultList" class="result-list"></ul></section><div class="ranking-detail-result"><a id="resultRankingLink" class="button secondary ranking-detail-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=jouzuni_kakerukana" target="_blank" rel="noopener noreferrer" data-i18n="scoreRank">ランキング</a></div><div id="resultActions" class="button-stack"><button id="shareResultButton" class="button primary share-x" type="button" data-i18n="shareResult">Xでシェア</button><button id="restartButton" class="button secondary" type="button" data-i18n="retry">ゲームを再開</button><button id="finishButton" class="button secondary" type="button" data-i18n="quitHome">ゲームを終了（ホームへ戻る）</button></div></div></section>
+<section id="resultScreen" class="screen" aria-labelledby="resultTitle"><div class="card"><p class="eyebrow" data-i18n="result">結果</p><h1 id="resultTitle" data-i18n="title">上手に描けるかな？</h1><p id="resultStatus" class="result-status" data-i18n="clear">結果：クリア</p><div class="score-box"><p id="finalScoreLabel" class="score-label" data-i18n="totalScore">総合スコア</p><p id="totalScore" class="total-score">0.0%</p></div><div class="result-meta"><div class="meta-row"><span data-i18n="accuracy">精度</span><strong id="resultAccuracy">0.0%</strong></div><div class="meta-row"><span data-i18n="elapsed">タイム</span><strong id="resultElapsed" data-i18n="seconds" data-i18n-n="0">0秒</strong></div><div class="meta-row"><span data-i18n="answered">回答数</span><strong id="answeredCount">0 / 8</strong></div></div><div id="rankingSummary" class="ranking-summary" aria-live="polite"></div><section id="rankingSection" class="ranking-wrap" aria-labelledby="rankingTitle"><h2 id="rankingTitle" data-i18n="scoreRank">ランキング</h2><div class="ranking-tabs" role="tablist" aria-label="ランキング切り替え" data-i18n-aria="rankTabs"><button id="bestRankingTab" class="tab-button is-active" type="button" data-ranking-tab="best" data-i18n="bestScore">最高スコア</button><button id="firstRankingTab" class="tab-button" type="button" data-ranking-tab="first" data-i18n="first">初挑戦</button></div><p id="rankingStatus" class="ranking-status" data-i18n="rankLoading">ランキングを取得中です。</p><div id="bestRankingPanel" class="ranking-panel is-active"><ul id="bestRankingList" class="ranking-list"></ul></div><div id="firstRankingPanel" class="ranking-panel"><ul id="firstRankingList" class="ranking-list"></ul></div></section><section id="detailSection" class="result-list-wrap" aria-labelledby="detailTitle"><h2 id="detailTitle" data-i18n="scoreDetails">各図形の一致度</h2><ul id="resultList" class="result-list"></ul></section><div class="ranking-detail-result"><a id="resultRankingLink" class="button secondary ranking-detail-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=jouzuni_kakerukana" target="_blank" rel="noopener noreferrer" data-i18n="scoreRank">ランキング</a></div><div id="resultActions" class="button-stack"><button id="shareResultButton" class="button primary share-x" type="button" data-i18n="shareResult">Xでシェア</button><details id="drawingSharePanel" hidden><summary></summary><p id="drawingShareHint" aria-live="polite"></p><div class="button-stack"><a class="button secondary" id="drawingShareSave" download="jouzunikakerukana-result.png" hidden></a><a class="button secondary" id="drawingShareComposer" target="_blank" rel="noopener noreferrer"></a></div></details><button id="restartButton" class="button secondary" type="button" data-i18n="retry">ゲームを再開</button><button id="finishButton" class="button secondary" type="button" data-i18n="quitHome">ゲームを終了（ホームへ戻る）</button></div></div></section>
 <div id="toast" class="toast" role="status" aria-live="polite" data-i18n="copied">クリップボードにコピーしました</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -119,6 +120,123 @@ const SHAPES=[
 {id:"diamond",label:"四角",symbol:"◇",type:"polygon",guidePoints:[{x:.5,y:.12},{x:.88,y:.5},{x:.5,y:.88},{x:.12,y:.5}],closed:true},
 {id:"circle-2",label:"丸2点",symbol:"◯",type:"circle",guidePoints:[{x:.2,y:.5},{x:.8,y:.5}],center:{x:.5,y:.5},radius:.3}
 ];
+const drawingShareLabels={
+  ja:["画像を保存して投稿","結果画像を保存","Xの投稿画面を開く","保存した画像を投稿に添付してください。","画像を作成できませんでした。本文だけ共有できます。"],
+  en:["Save image and post","Save result image","Open X composer","Attach the saved image to your post.","Image unavailable. You can share the text instead."],
+  es:["Guardar imagen y publicar","Guardar imagen del resultado","Abrir el editor de X","Adjunta la imagen guardada a tu publicación.","La imagen no está disponible. Puedes compartir el texto."],
+  "pt-BR":["Salvar imagem e publicar","Salvar imagem do resultado","Abrir o editor do X","Anexe a imagem salva à publicação.","Imagem indisponível. Você pode compartilhar o texto."],
+  "zh-Hans":["保存图片并发帖","保存结果图片","打开 X 发帖页面","请在帖子中附上已保存的图片。","无法生成图片，仍可分享文字。"],
+  "zh-Hant":["儲存圖片並發文","儲存結果圖片","開啟 X 發文頁面","請在貼文中附上已儲存的圖片。","無法產生圖片，仍可分享文字。"],
+  fr:["Enregistrer l’image et publier","Enregistrer l’image du résultat","Ouvrir la rédaction sur X","Joignez l’image enregistrée à la publication.","Image indisponible. Vous pouvez partager le texte."],
+  de:["Bild speichern und posten","Ergebnisbild speichern","X-Editor öffnen","Hänge das gespeicherte Bild an deinen Beitrag an.","Bild nicht verfügbar. Der Text kann geteilt werden."],
+  ko:["이미지 저장 후 게시","결과 이미지 저장","X 작성 화면 열기","저장한 이미지를 게시물에 첨부하세요.","이미지를 만들 수 없습니다. 텍스트를 공유할 수 있습니다."],
+  ru:["Сохранить изображение и опубликовать","Сохранить изображение результата","Открыть редактор X","Прикрепите сохранённое изображение к публикации.","Изображение недоступно. Можно поделиться текстом."],
+  it:["Salva immagine e pubblica","Salva immagine del risultato","Apri il compositore di X","Allega l’immagine salvata al post.","Immagine non disponibile. Puoi condividere il testo."],
+  id:["Simpan gambar dan unggah","Simpan gambar hasil","Buka pembuat kiriman X","Lampirkan gambar yang disimpan ke kiriman.","Gambar tidak tersedia. Teks masih dapat dibagikan."],
+  tr:["Görseli kaydet ve paylaş","Sonuç görselini kaydet","X gönderi ekranını aç","Kaydettiğin görseli gönderiye ekle.","Görsel oluşturulamadı. Metni paylaşabilirsin."],
+  vi:["Lưu ảnh và đăng","Lưu ảnh kết quả","Mở trình soạn bài đăng X","Đính kèm ảnh đã lưu vào bài đăng.","Không tạo được ảnh. Bạn vẫn có thể chia sẻ văn bản."],
+  th:["บันทึกภาพแล้วโพสต์","บันทึกภาพผลลัพธ์","เปิดหน้าเขียนโพสต์ X","แนบภาพที่บันทึกไว้กับโพสต์","สร้างภาพไม่ได้ แต่ยังแชร์ข้อความได้"]
+};
+let drawingShare=null;
+const drawingSharePanel=document.getElementById("drawingSharePanel");
+const drawingShareSave=document.getElementById("drawingShareSave");
+const drawingShareComposer=document.getElementById("drawingShareComposer");
+const drawingShareHint=document.getElementById("drawingShareHint");
+
+function clearDrawingShare(){
+ if(drawingShare?.download)URL.revokeObjectURL(drawingShare.download);
+ drawingShare=null;
+ drawingSharePanel.hidden=true;drawingSharePanel.open=false;
+ drawingShareSave.hidden=true;drawingShareSave.removeAttribute("href");
+ drawingShareComposer.removeAttribute("href");
+ drawingShareHint.textContent="";
+}
+function prepareDrawingShare(){
+ clearDrawingShare();
+ const read=id=>document.getElementById(id).textContent.trim();
+ const view={
+  title:read("resultTitle"),result:t("result"),status:read("resultStatus"),label:read("finalScoreLabel"),score:read("totalScore"),detail:read("detailTitle"),
+  metrics:[[t("accuracy"),read("resultAccuracy")],[t("elapsed"),read("resultElapsed")],[t("answered"),read("answeredCount")]],
+  rows:[...el.resultList.children].map(row=>[row.children[0].textContent,row.children[1].textContent])
+ };
+ const labels=drawingShareLabels[locale]||drawingShareLabels.en;
+ const fullText=resultShareText();
+ const entry={fullText,text:fullText.split("\n").filter(line=>line!==GAME_URL).join("\n"),labels,ready:false,busy:false,nativeFailed:false};
+ drawingShare=entry;
+ drawingSharePanel.querySelector("summary").textContent=labels[0];
+ drawingShareSave.textContent=labels[1];drawingShareComposer.textContent=labels[2];
+ const intent=new URL("https://x.com/intent/post");intent.searchParams.set("text",fullText);drawingShareComposer.href=intent.href;
+ drawingSharePanel.hidden=false;
+ function done(blob){
+  if(drawingShare!==entry||state.screen!=="result")return;
+  if(blob){
+   try{entry.download=URL.createObjectURL(blob);drawingShareSave.href=entry.download;drawingShareSave.hidden=false;}catch{}
+   try{entry.file=new File([blob],"jouzunikakerukana-result.png",{type:"image/png"});}catch{}
+  }
+  entry.ready=true;el.shareResultButton.removeAttribute("aria-busy");
+  if(!entry.download&&!entry.file)drawingShareHint.textContent=labels[4];
+ }
+ try{el.shareResultButton.setAttribute("aria-busy","true");paintDrawingShare(view).toBlob(done,"image/png");}
+ catch{done(null);}
+}
+function paintDrawingShare(v){
+ const canvas=document.createElement("canvas");canvas.width=900;
+ const context=canvas.getContext("2d");if(!context)throw new Error("Canvas unavailable");
+ const font=(size,weight)=>`${weight} ${size}px system-ui, -apple-system, "Noto Sans CJK JP",sans-serif`;
+ const text=[],shapes=[];
+ function put(str,x,y,max,size,weight=700,ink="#27221d",align="left"){
+  context.font=font(size,weight);
+  while(size>20&&context.measureText(str).width>max){size--;context.font=font(size,weight);}
+  text.push({str,x,y,size,weight,ink,align});
+ }
+ function box(x,y,w,h,r,fill,stroke){shapes.push({x,y,w,h,r,fill,stroke});}
+ let y=438;
+ if(v.rows.length){
+  put(v.detail,88,y+21,710,30,820);y+=51;
+  for(const [name,value] of v.rows){
+   box(84,y,732,48,15,"#fff","#ded4c7");
+   put(name,106,y+25,530,24,750);put(value,793,y+25,125,26,850,"#25221f","right");y+=58;
+  }
+ }
+ canvas.height=y+60;
+ context.fillStyle="#f5f1e9";context.fillRect(0,0,900,canvas.height);
+ context.beginPath();context.roundRect(38,30,824,canvas.height-60,34);context.fillStyle="#fffaf2";context.fill();
+ context.beginPath();context.roundRect(84,184,732,154,26);context.fillStyle="#fff";context.fill();context.strokeStyle="#ded4c7";context.lineWidth=2;context.stroke();
+ put(v.result,450,67,710,25,800,"#6f665d","center");put(v.title,450,112,710,47,900,"#27221d","center");
+ put(v.status,450,158,710,30,850,"#27221d","center");put(v.label,450,217,680,25,750,"#6f665d","center");
+ put(v.score,450,273,680,72,900,"#25221f","center");
+ for(const [[label,value],i] of v.metrics.map((r,i)=>[r,i])){
+  const x=84+i*248;
+  box(x,355,236,68,14,"#fff","#ded4c7");put(label,x+118,377,215,19,700,"#6f665d","center");put(value,x+118,403,215,24,825,"#25221f","center");
+ }
+ for(const b of shapes){
+  context.beginPath();context.roundRect(b.x,b.y,b.w,b.h,b.r);context.fillStyle=b.fill;context.fill();context.strokeStyle=b.stroke;context.stroke();
+ }
+ context.textBaseline="middle";
+ for(const r of text){context.font=font(r.size,r.weight);context.fillStyle=r.ink;context.textAlign=r.align;context.fillText(r.str,r.x,r.y);}
+ return canvas;
+}
+async function shareDrawingResult(){
+ const entry=drawingShare;
+ if(!entry||state.screen!=="result"||entry.busy)return;
+ if(!entry.ready){drawingSharePanel.open=true;return;}
+ const payload={files:[entry.file],text:entry.text,url:GAME_URL};
+ let native=false;
+ try{
+  native=!entry.nativeFailed&&entry.file&&typeof navigator.share==="function"&&navigator.canShare?.({files:[entry.file]})===true&&navigator.canShare(payload)===true;
+ }catch{}
+ if(native){
+  entry.busy=true;
+  try{await navigator.share(payload);}
+  catch(error){if(entry===drawingShare&&error?.name!=="AbortError"){entry.nativeFailed=true;drawingSharePanel.open=true;drawingShareHint.textContent=entry.labels[entry.download?3:4];}}
+  finally{entry.busy=false;}
+  return;
+ }
+ drawingSharePanel.open=true;
+ if(entry.download){drawingShareHint.textContent=entry.labels[3];drawingShareSave.click();}
+ openXShare(entry.fullText);
+}
+
 init();
 function init(){applyLanguage(readLanguage());languageSelect.addEventListener("change",()=>{applyLanguage(languageSelect.value);try{localStorage.setItem(LANGUAGE_KEY,locale);}catch{}updateHomeScore();});bindEvents();updateHomeScore();preventGestureProblems();}
 function bindEvents(){
@@ -136,7 +254,7 @@ el.shareGameButton.addEventListener("click",()=>openXShare(homeShareText()));
 el.labButton.addEventListener("click",()=>{window.location.href=LAB_URL;});
 el.submitButton.addEventListener("click",submitAnswer);
 el.retireButton.addEventListener("click",retireGame);
-el.shareResultButton.addEventListener("click",()=>openXShare(resultShareText()));
+el.shareResultButton.addEventListener("click",shareDrawingResult);
 el.restartButton.addEventListener("click",startFlow);
 el.finishButton.addEventListener("click",finishGame);
 [el.bestRankingTab,el.firstRankingTab].forEach((button)=>button.addEventListener("click",()=>switchRankingTab(button.dataset.rankingTab)));
@@ -156,7 +274,7 @@ document.addEventListener("keydown",(event)=>{if(event.key==="Escape")closeRule(
 function preventGestureProblems(){let lastTouchEnd=0;document.addEventListener("touchend",(event)=>{const now=Date.now();if(now-lastTouchEnd<=300)event.preventDefault();lastTouchEnd=now;},{passive:false});document.addEventListener("gesturestart",(event)=>event.preventDefault());document.addEventListener("contextmenu",(event)=>{if(event.target===el.drawCanvas||event.target===el.practiceCanvas)event.preventDefault();});}
 function showScreen(name){state.screen=name;[el.home,el.name,el.nameSettings,el.practice,el.countdown,el.game,el.result].forEach((screen)=>screen.classList.remove("is-active"));el[name].classList.add("is-active");}
 function startFlow(){if(state.screen!=="home"&&state.screen!=="result")return;clearTimers();resetGameState();showNameEntry();}
-function resetGameState(){state.flowRevision++;state.chosenName="";state.play=null;state.questions=shuffle(SHAPES);state.currentIndex=0;state.results=[];state.points=[];state.elapsedMs=0;state.lastResultType="none";state.scoreSubmitted=false;state.submitInProgress=false;state.lastSubmitResult=null;state.bestRanking=[];state.firstRanking=[];state.rankingTab="best";state.lockedGameCssSize=0;state.lockedPracticeCssSize=0;state.widthLockForGame=0;state.widthLockForPractice=0;el.drawCanvas.style.width="";el.drawCanvas.style.height="";el.practiceCanvas.style.width="";el.practiceCanvas.style.height="";}
+function resetGameState(){clearDrawingShare();state.flowRevision++;state.chosenName="";state.play=null;state.questions=shuffle(SHAPES);state.currentIndex=0;state.results=[];state.points=[];state.elapsedMs=0;state.lastResultType="none";state.scoreSubmitted=false;state.submitInProgress=false;state.lastSubmitResult=null;state.bestRanking=[];state.firstRanking=[];state.rankingTab="best";state.lockedGameCssSize=0;state.lockedPracticeCssSize=0;state.widthLockForGame=0;state.widthLockForPractice=0;el.drawCanvas.style.width="";el.drawCanvas.style.height="";el.practiceCanvas.style.width="";el.practiceCanvas.style.height="";}
 function showNameEntry(){showScreen("name");el.nameError.textContent="";el.playerNameInput.value=loadPlayerName();const revision=state.flowRevision;setTimeout(()=>{if(state.screen==="name"&&state.flowRevision===revision)el.playerNameInput.focus();},80);}
 function confirmPlayerName(){if(state.screen!=="name")return;const name=el.playerNameInput.value.trim();if([...name].length>20){el.nameError.textContent=t("nameTooLong");return;}el.nameError.textContent="";state.chosenName=name;startPractice();}
 function loadPlayerName(){if(rememberedName!==undefined)return rememberedName;try{const name=(localStorage.getItem(PLAYER_NAME_STORAGE_KEY)||"").trim();return [...name].length<=20?name:"";}catch{return "";}}
@@ -190,7 +308,7 @@ function pointerPos(event,canvas,size){const rect=canvas.getBoundingClientRect()
 function submitAnswer(){if(state.screen!=="game"||!state.hasDrawn||state.points.length<2)return;const q=currentQuestion();const score=calcScore(q,state.points);state.results.push({id:q.id,label:q.label,symbol:q.symbol,score});state.currentIndex+=1;if(state.currentIndex>=TOTAL_QUESTIONS)completeGame();else loadQuestion();}
 function completeGame(){if(state.screen!=="game"||state.results.length!==TOTAL_QUESTIONS)return;stopGameTimer();state.elapsedMs=performance.now()-state.gameStartTime;showResult("clear");}
 function retireGame(){if(state.screen!=="game")return;stopGameTimer();state.elapsedMs=performance.now()-state.gameStartTime;saveLastRetire();showResult("retire");}
-function showResult(type){state.lastResultType=type;showScreen("result");el.resultList.innerHTML="";resetRankingArea();const elapsed=elapsedSeconds();el.resultElapsed.textContent=t("seconds",{n:elapsed});el.answeredCount.textContent=`${state.results.length} / ${TOTAL_QUESTIONS}`;if(type==="retire"){el.resultStatus.textContent=t("retiredScore");el.finalScoreLabel.textContent=t("finalScore");el.totalScore.textContent=t("retire");el.resultAccuracy.textContent=t("noRecord");el.detailSection.style.display=state.results.length?"block":"none";el.rankingSection.style.display="none";el.rankingSummary.textContent=t("retireRule");el.resultActions.classList.remove("is-hidden");state.results.forEach(addResultItem);return;}const total=totalScore();el.resultStatus.textContent=t("clear");el.finalScoreLabel.textContent=t("totalScore");el.totalScore.textContent=formatAccuracy(total);el.resultAccuracy.textContent=formatAccuracy(total);el.detailSection.style.display="block";el.rankingSection.style.display="block";state.results.forEach(addResultItem);saveBestScore(total);updateHomeScore();void submitScoreAndLoadRanking(total,elapsed);}
+function showResult(type){state.lastResultType=type;showScreen("result");el.resultList.innerHTML="";resetRankingArea();const elapsed=elapsedSeconds();el.resultElapsed.textContent=t("seconds",{n:elapsed});el.answeredCount.textContent=`${state.results.length} / ${TOTAL_QUESTIONS}`;if(type==="retire"){el.resultStatus.textContent=t("retiredScore");el.finalScoreLabel.textContent=t("finalScore");el.totalScore.textContent=t("retire");el.resultAccuracy.textContent=t("noRecord");el.detailSection.style.display=state.results.length?"block":"none";el.rankingSection.style.display="none";el.rankingSummary.textContent=t("retireRule");el.resultActions.classList.remove("is-hidden");state.results.forEach(addResultItem);setResultActionsVisible(true);prepareDrawingShare();return;}const total=totalScore();el.resultStatus.textContent=t("clear");el.finalScoreLabel.textContent=t("totalScore");el.totalScore.textContent=formatAccuracy(total);el.resultAccuracy.textContent=formatAccuracy(total);el.detailSection.style.display="block";el.rankingSection.style.display="block";state.results.forEach(addResultItem);prepareDrawingShare();saveBestScore(total);updateHomeScore();void submitScoreAndLoadRanking(total,elapsed);}
 function addResultItem(result){const li=document.createElement("li");const name=document.createElement("span");const score=document.createElement("span");name.className="result-name";score.className="result-score";name.textContent=`${result.symbol} ${shapeLabel(result)}`;score.textContent=`${Math.round(Number(result.score)||0)}%`;li.append(name,score);el.resultList.appendChild(li);}
 function totalScore(){if(!state.results.length)return 0;const avg=state.results.reduce((sum,r)=>sum+r.score,0)/state.results.length;return Math.round(avg*10)/10;}
 function elapsedSeconds(){return Math.max(0,Math.round(state.elapsedMs/1000));}
@@ -331,7 +449,7 @@ function fallbackCopy(text){const ta=document.createElement("textarea");ta.value
 function showToast(key){el.toast.textContent=t(key);clearTimeout(state.toastTimer);el.toast.classList.add("is-active");state.toastTimer=setTimeout(()=>el.toast.classList.remove("is-active"),1000);}
 function openRule(){el.ruleModal.classList.add("is-active");el.ruleModal.setAttribute("aria-hidden","false");}
 function closeRule(){el.ruleModal.classList.remove("is-active");el.ruleModal.setAttribute("aria-hidden","true");}
-function finishGame(){clearTimers();state.results=[];state.points=[];updateHomeScore();showScreen("home");}
+function finishGame(){clearDrawingShare();clearTimers();state.results=[];state.points=[];updateHomeScore();showScreen("home");}
 function clearTimers(){if(state.timerId)clearInterval(state.timerId);if(state.practiceTimerId)clearInterval(state.practiceTimerId);if(state.countdownTimerId)clearInterval(state.countdownTimerId);state.timerId=null;state.practiceTimerId=null;state.countdownTimerId=null;}
 function shuffle(array){const copied=[...array];for(let i=copied.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copied[i],copied[j]]=[copied[j],copied[i]];}return copied;}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
