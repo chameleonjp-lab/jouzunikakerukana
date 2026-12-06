@@ -284,9 +284,178 @@ function closeNameSettings(){if(state.screen!=="nameSettings")return;showScreen(
 function saveNameSettings(){if(state.screen!=="nameSettings")return;const name=el.nameSettingsInput.value.trim();if([...name].length>20){el.nameSettingsError.textContent=t("nameTooLong");return;}try{if(name)localStorage.setItem(PLAYER_NAME_STORAGE_KEY,name);else localStorage.removeItem(PLAYER_NAME_STORAGE_KEY);}catch{el.nameSettingsError.textContent=t("nameSettingsFailure");return;}rememberedName=name;closeNameSettings();}
 function startPractice(){showScreen("practice");practiceState.strokes=[];practiceState.activeStroke=null;practiceState.isDrawing=false;practiceState.locked=false;practiceState.activePointerId=null;setTimeout(()=>{resizePracticeCanvas(true);drawPracticeCanvas();},0);const startTime=Date.now();el.practiceCountdownText.textContent=t("practiceRemain",{n:PRACTICE_SECONDS});state.practiceTimerId=setInterval(()=>{const elapsed=(Date.now()-startTime)/1000;const remain=Math.max(0,Math.ceil(PRACTICE_SECONDS-elapsed));el.practiceCountdownText.textContent=t("practiceRemain",{n:remain});if(elapsed>=PRACTICE_SECONDS){clearInterval(state.practiceTimerId);state.practiceTimerId=null;practiceState.locked=true;startCountdown();}},100);}
 function startCountdown(){showScreen("countdown");const values=["3","2","1",t("go")];let i=0;el.countdownNumber.textContent=values[i];state.countdownTimerId=setInterval(()=>{i+=1;if(i>=values.length){clearInterval(state.countdownTimerId);state.countdownTimerId=null;startGame();return;}el.countdownNumber.textContent=values[i];},800);}
+const slug = "jouzuni_kakerukana";
+const keyPrefix = "jouzuni_kakerukana:play-start-handoff:v1:";
+const sharedURL = "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js";
+const official = "https://chameleonjp-lab.github.io/jouzunikakerukana/";
+const pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function createPlayStartHandoff(win, {
+  enabled = win.location.origin + win.location.pathname.replace(/index\.html$/, "") === official,
+  now = Date.now,
+  load = attempt => import(/* @vite-ignore */ sharedURL + "?handoff=jouzuni_kakerukana-v1-" + attempt),
+} = {}) {
+  if (!enabled) return {record() {}, flush() {}};
+  const memory = new Map();
+  const createdHere = new Set();
+  let module;
+  let task;
+  let timer;
+  let retryAt = 0;
+  let failures = 0;
+  let imports = 0;
+  let followup = false;
+  function report(code) {
+    try { win.dispatchEvent(new CustomEvent("jouzuni_kakerukana-count-warning", {detail:{code}})); } catch {}
+  }
+  function readReceipt(raw) {
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw);
+    const startedAt = typeof parsed === "number" ? parsed : parsed?.startedAt;
+    if (!Number.isSafeInteger(startedAt) || startedAt < 0) throw new Error("Invalid start");
+    return {startedAt, legacyAttempted:parsed?.legacyAttempted === true};
+  }
+  function persist(id, receipt) {
+    try {
+      const serialized = JSON.stringify(receipt);
+      win.localStorage.setItem(keyPrefix + id, serialized);
+      return win.localStorage.getItem(keyPrefix + id) === serialized;
+    } catch { report("start_storage_write_failed"); }
+    return false;
+  }
+  function remember(id, receipt) {
+    const previous = memory.get(id);
+    memory.set(id, {startedAt:previous?.startedAt ?? receipt.startedAt,
+      legacyAttempted:previous?.legacyAttempted === true || receipt.legacyAttempted});
+  }
+  function recover() {
+    try {
+      const storage = win.localStorage;
+      for (const key of Array.from({length:storage.length}, (_, pos) => storage.key(pos))) {
+        if (!key?.startsWith(keyPrefix)) continue;
+        const id = key.slice(keyPrefix.length);
+        try {
+          const receipt = readReceipt(storage.getItem(key));
+          if (pattern.test(id) && receipt) remember(id,receipt);
+          else if (receipt) report("invalid_start_retained");
+        } catch { report("invalid_start_retained"); }
+      }
+    } catch { report("start_storage_read_failed"); }
+  }
+  function record(existing) {
+    let id = existing;
+    try { if (!id) id = win.crypto.randomUUID(); } catch {}
+    if (!pattern.test(id ?? "")) { report("start_uuid_unavailable"); return; }
+    let raw = null;
+    try { raw = win.localStorage.getItem(keyPrefix + id); }
+    catch { report("start_storage_read_failed"); }
+    try {
+      const receipt = readReceipt(raw);
+      if (receipt) remember(id,receipt);
+    } catch { report("invalid_start_retained"); return; }
+    if (!memory.has(id)) {
+      const receipt = {startedAt:now(), legacyAttempted:false};
+      createdHere.add(id);
+      memory.set(id,receipt);
+      persist(id,receipt);
+    }
+    void flush();
+  }
+  async function legacyOnce(module,id) {
+    const attempt = () => {
+      try {
+        const persisted = readReceipt(win.localStorage.getItem(keyPrefix + id));
+        if (persisted) remember(id,persisted);
+        else if (!createdHere.has(id)) return;
+      } catch { if (!createdHere.has(id)) return; }
+      const receipt = memory.get(id);
+      if (!receipt || receipt.legacyAttempted) return;
+      // Mark before invoking: if this tab closes between them, retain the
+      // original and wait for a version that can confirm durable ownership.
+      const legacyReceipt = {...receipt,legacyAttempted:true};
+      // An unrecorded owner marker could cross into batching after a reload.
+      if (!persist(id,legacyReceipt)) return;
+      memory.set(id,legacyReceipt);
+      return module.recordPlayStart(slug,{id,mode:"default",startedAt:receipt.startedAt});
+    };
+    if (win.navigator.locks?.request)
+      await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? attempt() : undefined);
+    else if (createdHere.has(id)) await attempt();
+  }
+  function arm() {
+    if (memory.size && win.navigator.onLine !== false)
+      timer = win.setTimeout(flush, Math.max(1000, retryAt-now()));
+  }
+  function flush() {
+    if (task) { followup = true; return task; }
+    win.clearTimeout(timer);
+    recover();
+    if (!memory.size || win.navigator.onLine === false) return;
+    if (now() < retryAt) { arm(); return; }
+    task = (async () => {
+      module ??= await load(imports);
+      if (typeof module.recordPlayStart !== "function") throw new Error("Shared handoff export unavailable");
+      if (module.PLAY_START_DURABLE_HANDOFF !== 1) {
+        // The pre-#120 one-argument script ignores the immutable UUID.
+        // Leave the receipt local until an ID-aware module is available.
+        if (module.recordPlayStart.length >= 2) for (const id of memory.keys()) {
+          try { await legacyOnce(module,id); }
+          catch { report("legacy_handoff_deferred"); }
+        }
+        throw new Error("Shared durable acknowledgement unavailable");
+      }
+      for (const id of memory.keys()) {
+        const handoff = async () => {
+          try {
+            const latest = readReceipt(win.localStorage.getItem(keyPrefix + id));
+            if (latest) remember(id,latest);
+          } catch { report("start_storage_read_failed"); }
+          const receipt = memory.get(id);
+          if (!receipt) return;
+          const request = {id,mode:"default",startedAt:receipt.startedAt};
+          if (receipt.legacyAttempted) request.legacyOwned = true;
+          if (await module.recordPlayStart(slug,request) !== true)
+            throw new Error("Shared durable acknowledgement unavailable");
+          // Clear only this copy, after the shared code proved durable ownership.
+          try { win.localStorage.removeItem(keyPrefix + id); }
+          catch { report("start_storage_cleanup_failed"); }
+          memory.delete(id);
+          createdHere.delete(id);
+        };
+        if (win.navigator.locks?.request)
+          await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? handoff() : undefined);
+        else await handoff();
+      }
+      failures = 0;
+      retryAt = 0;
+    })().catch(() => {
+      failures=Math.min(6,failures+1);
+      retryAt=now()+Math.min(15*60_000,15_000*2**failures);
+      // A failed module load can stick to its URL in the browser module map.
+      // A new URL is attempted only after the backoff (never per game frame).
+      imports++;
+      module=undefined;
+      report("start_handoff_deferred");
+    }).finally(() => {
+      task=undefined;
+      if (followup) { followup=false; void flush(); }
+      else arm();
+    });
+    return task;
+  }
+  win.addEventListener("online", flush);
+  win.addEventListener("pageshow", flush);
+  win.addEventListener("pagehide", flush);
+  void flush();
+  return {record, flush};
+}
+
+const playStarts = createPlayStartHandoff(window);
+
 function startGame(){if(state.screen!=="countdown"||state.play)return;const name=state.chosenName;state.play=Object.freeze({name});
-    void import(/* @vite-ignore */ "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js").then(module => module.recordPlayStart("jouzuni_kakerukana")).catch(() => {});
-    showScreen("game");state.gameStartTime=performance.now();state.elapsedMs=0;const revision=state.flowRevision;setTimeout(()=>{if(state.screen!=="game"||state.flowRevision!==revision)return;resizeGameCanvas(true);loadQuestion();},0);startGameTimer();rememberPlayerName(name);}
+    showScreen("game");state.gameStartTime=performance.now();state.elapsedMs=0;const revision=state.flowRevision;setTimeout(()=>{if(state.screen!=="game"||state.flowRevision!==revision)return;resizeGameCanvas(true);loadQuestion();
+    if(state.screen==="game"&&state.canvasSize>0)playStarts.record();
+  },0);startGameTimer();rememberPlayerName(name);}
 function startGameTimer(){stopGameTimer();state.timerId=setInterval(()=>{state.elapsedMs=performance.now()-state.gameStartTime;el.elapsedText.textContent=t("seconds",{n:(state.elapsedMs/1000).toFixed(1)});},100);}
 function stopGameTimer(){if(state.timerId)clearInterval(state.timerId);state.timerId=null;}
 function loadQuestion(){const q=currentQuestion();state.points=[];state.isDrawing=false;state.hasDrawn=false;state.drawingLocked=false;state.activePointerId=null;el.questionCounter.textContent=t("gameCounter",{n:state.currentIndex+1,total:TOTAL_QUESTIONS});renderQuestionTitle(q);if(q.id==="circle-2"){el.gameHint.textContent=t("circle");}else if(q.type==="polygon"){el.gameHint.textContent=t("polygon");}else{el.gameHint.textContent=t("trace");}el.submitButton.disabled=true;drawGameCanvas();}
