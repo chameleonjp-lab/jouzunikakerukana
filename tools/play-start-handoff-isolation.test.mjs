@@ -61,3 +61,12 @@ test('a synchronous storage denial falls back to the durable receiver with the s
  assert.deepEqual(offered,[['jouzuni_kakerukana',a,at]]);
  assert.equal(f.rows.has(prefix+a),false);
 });
+
+test('an unreadable saved start is kept while an independent valid start is adopted',async()=>{
+ const calls=[];
+ const f=fixture(async (_slug,data)=>{calls.push(data.id);return true;},[[prefix+a,'{unfinished'],[prefix+b,raw(1)]]);
+ await f.handoff.flush();
+ assert.deepEqual(calls,[b]);
+ assert.equal(f.rows.get(prefix+a),'{unfinished');
+ assert.equal(f.rows.has(prefix+b),false);
+});
