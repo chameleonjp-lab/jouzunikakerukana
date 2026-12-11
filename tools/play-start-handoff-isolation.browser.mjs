@@ -159,6 +159,27 @@ try {
  assert.deepEqual(await restored(sibling),[],'conflicting durable copies must not send');
  assert.deepEqual(await saved(reload),[{startedAt:t,legacyAttempted:false}]);
  assert.deepEqual(await reload.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),{startedAt:t+3000,legacyAttempted:false});
+ const safe='44444444-4444-4444-8444-444444444444';
+ await sibling.evaluate(async({t,safe})=>{
+   localStorage.setItem('jouzuni_kakerukana:play-start-handoff:v1:'+safe,JSON.stringify({startedAt:t+4000,legacyAttempted:false}));
+   window.cursorReady=false;
+   window.scanNow=t+120000;
+   window.stepDelays=[];
+   window.stepCalls=[];
+   window.scanner=make(async(slug,record)=>{stepCalls.push({slug,...record});return true;},{
+     readIndexedDB(){return window.cursorReady?window.indexedDB:{open(){throw new DOMException('temporary scan failure','InvalidStateError');}};},
+     host:{IDBKeyRange,setTimeout(fn,ms){window.fireScan=fn;stepDelays.push(ms);return 1;}},
+     clock:{now:()=>window.scanNow}
+   });
+   await scanner.flush();
+   for(const ms of [15000,30000]){window.scanNow+=ms;await window.fireScan();}
+ },{t,safe});
+ assert.deepEqual(await sibling.evaluate(()=>({delays:stepDelays,calls:stepCalls})),{delays:[15000,30000,60000],calls:[]});
+ assert.deepEqual(await saved(sibling),[{startedAt:t,legacyAttempted:false}]);
+ await sibling.evaluate(async()=>{window.cursorReady=true;window.scanNow+=60000;await window.fireScan();});
+ assert.deepEqual(await sibling.evaluate(()=>stepCalls),[{slug:'jouzuni_kakerukana',id:safe,mode:'default',startedAt:t+4000}]);
+ assert.deepEqual(await saved(sibling),[{startedAt:t,legacyAttempted:false}]);
+ assert.deepEqual(await sibling.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),{startedAt:t+3000,legacyAttempted:false});
  await compound.close();
  console.log(engine+': a failed module import and denied LocalStorage preserve an exact IndexedDB-only start across close, reopen and two concurrent tabs.');
 }finally{await browser?.close();server.close();}
