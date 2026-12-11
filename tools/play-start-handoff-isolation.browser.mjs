@@ -15,6 +15,7 @@ const server=createServer((_req,res)=>res.writeHead(200,{'content-type':'text/ht
  window.make=function(write,io={}){
    const host={navigator,localStorage,crypto,dispatchEvent:event=>dispatchEvent(event),
      addEventListener(){},setTimeout(){return 1},clearTimeout(){},...io.host};
+   if(io.readIndexedDB)Object.defineProperty(host,'indexedDB',{get:io.readIndexedDB});
    return createPlayStartHandoff(host,{enabled:true,now:()=>${t},load:io.load??(async()=>({PLAY_START_DURABLE_HANDOFF:1,recordPlayStart:write})), ...io.clock});
  };
  </script>`));
@@ -107,6 +108,42 @@ try {
  assert.deepEqual(opened,[{slug:'jouzuni_kakerukana',id:key.split(':').at(-1),mode:'default',startedAt:t,legacyOwned:true}]);
  assert.deepEqual(await saved(reload),[]);
  assert.deepEqual(await restored(sibling),[]);
+ const retry=await compound.newPage();
+ await retry.goto(origin);
+ await retry.evaluate(async({key,backupDb,t})=>{
+   const open=indexedDB.open(backupDb,1);
+   await new Promise((resolve,reject)=>{
+     open.onerror=()=>reject(open.error);
+     open.onsuccess=()=>{
+       const db=open.result, tx=db.transaction('receipts','readwrite');
+       tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>{db.close();reject(tx.error);};
+       tx.objectStore('receipts').put(JSON.stringify({startedAt:t,legacyAttempted:false}),key);
+     };
+   });
+   window.retryClock=t+120000;
+   window.retryCalls=[];
+   window.retryDelays=[];
+   window.retryBlocked=true;
+   window.retryClient=make(Object.assign(()=>false,{durable:async(slug,record)=>{retryCalls.push({slug,...record});return true;}}),{
+     readIndexedDB(){if(window.retryBlocked)throw new DOMException('fixture denies IndexedDB','SecurityError');return window.indexedDB;},
+     host:{IDBKeyRange,setTimeout(cb,ms){window.resumeScan=cb;retryDelays.push(ms);return 1;}},
+     clock:{now:()=>retryClock}
+   });
+   await retryClient.flush();
+ },{key,backupDb,t});
+ assert.deepEqual(await retry.evaluate(()=>({calls:retryCalls,delays:retryDelays})),{calls:[],delays:[15000]},
+   'cold IndexedDB denial must be retried, even when LocalStorage has no receipts');
+ assert.deepEqual(await saved(retry),[{startedAt:t,legacyAttempted:false}]);
+ await retry.evaluate(async()=>{
+   window.retryClock+=14999;
+   await retryClient.flush();
+ });
+ assert.deepEqual(await retry.evaluate(()=>({calls:retryCalls,delays:retryDelays})),{calls:[],delays:[15000]});
+ await retry.evaluate(async()=>{window.retryBlocked=false;window.retryClock++;await window.resumeScan();});
+ assert.deepEqual(await retry.evaluate(()=>retryCalls),[{slug:'jouzuni_kakerukana',id:key.split(':').at(-1),mode:'default',startedAt:t,legacyOwned:true}]);
+ assert.deepEqual(await saved(retry),[]);
+ await retry.close();
+
  await reload.evaluate(async({key,backupDb,t})=>{
    const open=indexedDB.open(backupDb,1);
    await new Promise((resolve,reject)=>{
