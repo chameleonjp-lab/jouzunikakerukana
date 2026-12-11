@@ -293,12 +293,16 @@ const pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 // This database contains only fixed start UUIDs/timestamps. No ranking data.
 function createBackup(host) {
-  let factory;
-  try { factory = host.indexedDB; } catch { return undefined; }
-  if (!factory) return undefined;
   const databaseName = 'jouzuni_kakerukana:pre-client-start-backup:v1';
   const storeName = 'receipts';
   const open = (create) => new Promise((resolve, reject) => {
+    // A restricted IndexedDB getter can become available later in the same tab.
+    const factory = host.indexedDB;
+    if (!factory) {
+      if (create) reject(Error('start backup unavailable'));
+      else resolve(null);
+      return;
+    }
     const req = factory.open(databaseName, 1);
     let blocked = false, absent = false;
     req.onblocked = () => { blocked = true; reject(Error('start backup blocked')); };
@@ -366,6 +370,7 @@ function createPlayStartHandoff(win, {
   const observedOnDisk = new Set();
   const backup = createBackup(win), backed = new Map(), writing = new Map(), conflicts = new Set();
   let restoring;
+  let scanRetryAt = 0, scanFailures = 0, scanArmedFor = 0;
   let module;
   let task;
   let timer;
@@ -453,7 +458,15 @@ function createPlayStartHandoff(win, {
           backed.delete(id);
         }catch{report("start_storage_read_failed");}
       }
-    })().catch(()=>report("start_backup_read_failed")).finally(()=>{restoring=undefined;});
+      scanRetryAt=0;
+      scanFailures=0;
+      return true;
+    })().catch(()=>{
+      report("start_backup_read_failed");
+      scanRetryAt=now()+Math.min(900_000,15_000*2**scanFailures);
+      scanFailures=Math.min(6,scanFailures+1);
+      return false;
+    }).finally(()=>{restoring=undefined;});
     return restoring;
   }
   function record(existing) {
@@ -513,9 +526,25 @@ function createPlayStartHandoff(win, {
     if (([...memory.keys()].some(id=>!conflicts.has(id)) || needsSharedResume()) && win.navigator.onLine !== false)
       timer = win.setTimeout(flush, Math.max(1000, retryAt-now()));
   }
+  function armScan() {
+    const online=win.navigator.onLine!==false;
+    if(online&&scanArmedFor===scanRetryAt)return;
+    win.clearTimeout(timer);
+    scanArmedFor=online?scanRetryAt:0;
+    if(online)timer=win.setTimeout(()=>{
+      scanArmedFor=0;
+      return flush();
+    },Math.max(1000,scanRetryAt-now()));
+  }
   function flush() {
-    if (backup && !task) return restoreBackup().then(flushRecovered);
-    return flushRecovered();
+    if(task)return flushRecovered();
+    if(now()<scanRetryAt){armScan();return;}
+    if(scanArmedFor){win.clearTimeout(timer);scanArmedFor=0;}
+    return restoreBackup().then(complete=>{
+      // Do not pass on a local receipt until both durable stores can be compared.
+      if(!complete){armScan();return;}
+      return flushRecovered();
+    });
   }
   function flushRecovered() {
     if (task) { followup = true; return task; }
