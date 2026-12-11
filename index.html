@@ -841,8 +841,7 @@ function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function lerp(a,b,t){return a+(b-a)*t;}
 function clamp(v,min,max){return Math.min(max,Math.max(min,v));}
 })();
-</script>
-<script>
+
 if (globalThis.location?.origin === "https://chameleonjp.com") {
   for (const link of document.querySelectorAll('a[href^="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html"]')) {
     link.href = location.origin + link.pathname + link.search + link.hash;
