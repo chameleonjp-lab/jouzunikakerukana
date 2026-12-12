@@ -96,7 +96,7 @@ function shapeLabel(shape){return t(SHAPE_KEYS[shape.id]);}
 const GAME_TITLE="上手に描けるかな？";
 const GAME_URL="https://chameleonjp-lab.github.io/jouzunikakerukana/";
 const SHORT_URL="https://chameleonjp-lab.github.io/jouzunikakerukana/";
-const LAB_URL="https://chameleonjp.codeberg.page/chameleonjp_lab/";
+const LAB_URL=(globalThis.location?.origin === "https://chameleonjp.com" ? "https://chameleonjp.com/chameleonjp_lab/" : "https://chameleonjp-lab.github.io/chameleonjp_lab/");
 const STORAGE_KEY="jozuni_kakerukana_v1_1";
 const PLAYER_NAME_STORAGE_KEY="jouzuni_kakerukana_player_name_v1";
 const SUPABASE_URL="https://mlpnjgezrnhdxsxolyzj.supabase.co";
