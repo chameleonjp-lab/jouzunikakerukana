@@ -14,7 +14,8 @@ const server=createServer((_req,res)=>res.writeHead(200,{'content-type':'text/ht
  ${impl}
  window.make=function(write,io={}){
    const host={navigator,localStorage,crypto,dispatchEvent:event=>dispatchEvent(event),
-     addEventListener(){},setTimeout(){return 1},clearTimeout(){},...io.host};
+     addEventListener(){},setTimeout(){return 1},clearTimeout(){}};
+   Object.defineProperties(host,Object.getOwnPropertyDescriptors(io.host??{}));
    if(io.readIndexedDB)Object.defineProperty(host,'indexedDB',{get:io.readIndexedDB});
    return createPlayStartHandoff(host,{enabled:true,now:()=>${t},load:io.load??(async()=>({PLAY_START_DURABLE_HANDOFF:1,recordPlayStart:write})), ...io.clock});
  };
