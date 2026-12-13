@@ -746,7 +746,19 @@ function drawGuideDots(shape){shape.guidePoints.map(normToCanvas).forEach((dot)=
 function drawStroke(ctx,points,color,width){if(points.length<1)return;ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);ctx.stroke();ctx.restore();}
 function gamePointerDown(event){event.preventDefault();if(state.drawingLocked)return;if(state.activePointerId!==null&&state.activePointerId!==event.pointerId)return;state.activePointerId=event.pointerId;el.drawCanvas.setPointerCapture?.(event.pointerId);state.isDrawing=true;state.hasDrawn=true;state.points=[pointerPos(event,el.drawCanvas,state.canvasSize)];el.submitButton.disabled=true;drawGameCanvas();}
 function gamePointerMove(event){if(state.activePointerId!==event.pointerId){event.preventDefault();return;}if(!state.isDrawing||state.drawingLocked)return;event.preventDefault();const p=pointerPos(event,el.drawCanvas,state.canvasSize);const last=state.points[state.points.length-1];if(!last||distance(last,p)>=1.8){state.points.push(p);drawGameCanvas();}}
-function gamePointerUp(event){if(state.activePointerId!==event.pointerId){event.preventDefault();return;}if(!state.isDrawing)return;event.preventDefault();state.isDrawing=false;state.drawingLocked=true;state.activePointerId=null;el.submitButton.disabled=state.points.length<2;drawGameCanvas();}
+function gamePointerUp(event){
+  if(state.activePointerId!==event.pointerId){event.preventDefault();return;}
+  if(!state.isDrawing)return;
+  event.preventDefault();
+  state.isDrawing=false;
+  state.activePointerId=null;
+  // Only a line eligible for submission consumes the single stroke.
+  state.hasDrawn=state.points.length>=2;
+  state.drawingLocked=state.hasDrawn;
+  if(!state.hasDrawn)state.points=[];
+  el.submitButton.disabled=!state.hasDrawn;
+  drawGameCanvas();
+}
 function practicePointerDown(event){event.preventDefault();if(practiceState.locked)return;if(practiceState.activePointerId!==null&&practiceState.activePointerId!==event.pointerId)return;practiceState.activePointerId=event.pointerId;el.practiceCanvas.setPointerCapture?.(event.pointerId);practiceState.isDrawing=true;const stroke=[pointerPos(event,el.practiceCanvas,state.practiceCanvasSize)];practiceState.strokes.push(stroke);practiceState.activeStroke=stroke;drawPracticeCanvas();}
 function practicePointerMove(event){if(practiceState.activePointerId!==event.pointerId){event.preventDefault();return;}if(!practiceState.isDrawing||practiceState.locked||!practiceState.activeStroke)return;event.preventDefault();const p=pointerPos(event,el.practiceCanvas,state.practiceCanvasSize);const last=practiceState.activeStroke[practiceState.activeStroke.length-1];if(!last||distance(last,p)>=1.8){practiceState.activeStroke.push(p);drawPracticeCanvas();}}
 function practicePointerUp(event){if(practiceState.activePointerId!==event.pointerId){event.preventDefault();return;}if(!practiceState.isDrawing)return;event.preventDefault();practiceState.isDrawing=false;practiceState.activePointerId=null;practiceState.activeStroke=null;}

@@ -125,3 +125,58 @@ test('retire and replay abandon the old pending layout without charging time',()
   assert.deepEqual(w.starts,[]);w.now(2700);w.paint();assert.deepEqual(w.starts,[2700]);
   assert.deepEqual(w.ticks,[2700]);assert.equal(w.questions(),1);
 });
+
+function strokeWindow(){
+  const listeners={},starts=[],ranks=[],timers=[],writes=[];
+  let now=100;
+  const noop=()=>{},canvas={addEventListener:(k,f)=>listeners[k]=f,getBoundingClientRect:()=>({left:0,top:0,width:300,height:300})};
+  const c={document:{hidden:false,addEventListener:noop},window:{addEventListener:noop},
+    state:{screen:'countdown',flowRevision:1,chosenName:'A',play:null,currentIndex:0,results:[],points:[]},
+    performance:{now:()=>now},setTimeout:f=>timers.push(f),showScreen:s=>c.state.screen=s,
+    resizeGameCanvas:()=>c.state.canvasSize=300,drawGameCanvas:noop,renderQuestionTitle:noop,
+    el:{drawCanvas:canvas,submitButton:{},questionCounter:{},gameHint:{}},t:noop,
+    TOTAL_QUESTIONS:8,rememberPlayerName:noop,startGameTimer:noop,stopGameTimer:noop,
+    playStarts:{record:()=>starts.push(now)},showResult(type){c.state.lastResultType=type;c.state.screen="result";ranks.push([type,c.state.elapsedMs]);c.done=c.submitScoreAndLoadRanking(c.totalScore(),c.elapsedSeconds())}};
+  function clip(from,to){
+    const i=html.indexOf(from),j=html.indexOf(to,i+1);assert.ok(i>=0&&j>i,from);return html.slice(i,j);
+  }
+  vm.runInNewContext([
+    clip('const SHAPES=[','];')+'];state.questions=SHAPES;',
+    clip('let pageAway=false;', 'function startGameTimer()'),
+    clip('function loadQuestion()', 'function renderQuestionTitle('),
+    clip('function gamePointerDown(', 'function practicePointerDown('),
+    clip('function pointerPos(', 'function retireGame('),
+    clip('function totalScore(', 'function getSupabaseClient('),
+    clip('async function submitScoreAndLoadRanking(', 'async function fetchOwnScoreSummary('),
+    clip('function distance(', 'function clamp(')+html.match(/function clamp\([^\n]+/)[0],
+    clip('el.drawCanvas.addEventListener("pointerdown"', 'el.practiceCanvas.addEventListener("pointerdown"')
+  ].join('\n'),c);
+  Object.assign(c,{GAME_SLUG:'jouzuni_kakerukana',CLIENT_VERSION:'fixture',
+    setResultActionsVisible:noop,renderRankings:noop,renderSubmitSummary:noop,fetchOwnScoreSummary:noop,
+    fetchRankings:async()=>({best:[],first:[]}),
+    getSupabaseClient:()=>({rpc:async(name,body)=>{writes.push([name,body]);return {data:[]}}})});
+  Object.assign(c.el,{rankingSummary:{},rankingStatus:{}});
+  c.startGame();timers.shift()();
+  const event=(type,id,y=48)=>listeners[type]({pointerId:id,clientX:150,clientY:y,preventDefault:noop});
+  return {c,event,starts,ranks,writes,advance:ms=>now+=ms};
+}
+
+for(const stop of ['pointerup','pointercancel','pointerleave'])test(stop+' before a line does not consume the only stroke',async()=>{
+  const {c,event,starts,ranks,writes,advance}=strokeWindow();
+  event('pointerdown',1);event('pointermove',1,49);event(stop,1);
+  c.submitAnswer();
+  assert.equal(c.el.submitButton.disabled,true);assert.equal(c.state.currentIndex,0);
+  assert.equal(writes.length,0);advance(5000);
+  for(let i=0;i<8;i++){
+    event('pointerdown',2);event('pointercancel',1);event('pointermove',2,252);event(stop,2);
+    assert.equal(c.el.submitButton.disabled,false);assert.equal(c.state.drawingLocked,true);
+    const recorded=c.state.points;
+    event('pointerdown',3);event('pointermove',3,160);event('pointerup',3);
+    assert.equal(c.state.points,recorded,'a completed stroke cannot be replaced');
+    c.submitAnswer();advance(1000);
+  }
+  assert.deepEqual(starts,[100]);assert.deepEqual(ranks,[['clear',12000]]);
+  assert.equal(c.state.results.length,8);await c.done;
+  assert.equal(writes.length,1);assert.equal(writes[0][0],'submit_score_with_metadata');
+  assert.equal(writes[0][1].p_metadata.elapsed,12);assert.equal(writes[0][1].p_display_name,'A');
+});
