@@ -269,7 +269,7 @@ el.practiceCanvas.addEventListener("pointermove",practicePointerMove);
 el.practiceCanvas.addEventListener("pointerup",practicePointerUp);
 el.practiceCanvas.addEventListener("pointercancel",practicePointerUp);
 el.practiceCanvas.addEventListener("pointerleave",(event)=>{if(practiceState.isDrawing)practicePointerUp(event);});
-window.addEventListener("resize",()=>{if(state.screen==="practice")resizePracticeCanvas();if(state.screen==="game")resizeGameCanvas();});
+window.addEventListener("resize",()=>{if(state.screen==="practice")resizePracticeCanvas();if(state.screen==="game"){if(state.play)resizeGameCanvas();else checkFirstCanvas();}});
 document.addEventListener("keydown",(event)=>{if(event.key==="Escape")closeRule();});
 }
 function preventGestureProblems(){let lastTouchEnd=0;document.addEventListener("touchend",(event)=>{const now=Date.now();if(now-lastTouchEnd<=300)event.preventDefault();lastTouchEnd=now;},{passive:false});document.addEventListener("gesturestart",(event)=>event.preventDefault());document.addEventListener("contextmenu",(event)=>{if(event.target===el.drawCanvas||event.target===el.practiceCanvas)event.preventDefault();});}
@@ -707,10 +707,32 @@ function createPlayStartHandoff(win, {
 
 const playStarts = createPlayStartHandoff(window);
 
-function startGame(){if(state.screen!=="countdown"||state.play)return;const name=state.chosenName;state.play=Object.freeze({name});
-    showScreen("game");state.gameStartTime=performance.now();state.elapsedMs=0;const revision=state.flowRevision;setTimeout(()=>{if(state.screen!=="game"||state.flowRevision!==revision)return;resizeGameCanvas(true);loadQuestion();
-    if(state.screen==="game"&&state.canvasSize>0)playStarts.record();
-  },0);startGameTimer();rememberPlayerName(name);}
+let pageAway=false;
+function firstDrawable(revision){
+  if(state.screen!=="game"||state.flowRevision!==revision||state.play||pageAway||document.hidden)return;
+  resizeGameCanvas(true);
+  const rect=el.drawCanvas.getBoundingClientRect();
+  if(!(state.canvasSize>0&&rect.width>0&&rect.height>0))return;
+  loadQuestion();
+  state.play=Object.freeze({name:state.chosenName});
+  state.gameStartTime=performance.now();
+  startGameTimer();
+  playStarts.record();
+  rememberPlayerName(state.play.name);
+}
+function checkFirstCanvas(){firstDrawable(state.flowRevision);}
+window.addEventListener("pagehide",()=>{pageAway=true;});
+window.addEventListener("pageshow",()=>{pageAway=false;checkFirstCanvas();});
+document.addEventListener("visibilitychange",checkFirstCanvas);
+if(typeof ResizeObserver==="function")new ResizeObserver(checkFirstCanvas).observe(el.drawCanvas.parentElement);
+function startGame(){
+  if(state.screen!=="countdown"||state.play)return;
+  const revision=state.flowRevision;
+  state.drawingLocked=true;state.activePointerId=null;state.isDrawing=false;state.hasDrawn=false;
+  state.elapsedMs=0;el.submitButton.disabled=true;
+  showScreen("game");
+  setTimeout(()=>firstDrawable(revision),0);
+}
 function startGameTimer(){stopGameTimer();state.timerId=setInterval(()=>{state.elapsedMs=performance.now()-state.gameStartTime;el.elapsedText.textContent=t("seconds",{n:(state.elapsedMs/1000).toFixed(1)});},100);}
 function stopGameTimer(){if(state.timerId)clearInterval(state.timerId);state.timerId=null;}
 function loadQuestion(){const q=currentQuestion();state.points=[];state.isDrawing=false;state.hasDrawn=false;state.drawingLocked=false;state.activePointerId=null;el.questionCounter.textContent=t("gameCounter",{n:state.currentIndex+1,total:TOTAL_QUESTIONS});renderQuestionTitle(q);if(q.id==="circle-2"){el.gameHint.textContent=t("circle");}else if(q.type==="polygon"){el.gameHint.textContent=t("polygon");}else{el.gameHint.textContent=t("trace");}el.submitButton.disabled=true;drawGameCanvas();}
@@ -731,7 +753,7 @@ function practicePointerUp(event){if(practiceState.activePointerId!==event.point
 function pointerPos(event,canvas,size){const rect=canvas.getBoundingClientRect();return{x:clamp(event.clientX-rect.left,0,size),y:clamp(event.clientY-rect.top,0,size)};}
 function submitAnswer(){if(state.screen!=="game"||!state.hasDrawn||state.points.length<2)return;const q=currentQuestion();const score=calcScore(q,state.points);state.results.push({id:q.id,label:q.label,symbol:q.symbol,score});state.currentIndex+=1;if(state.currentIndex>=TOTAL_QUESTIONS)completeGame();else loadQuestion();}
 function completeGame(){if(state.screen!=="game"||state.results.length!==TOTAL_QUESTIONS)return;stopGameTimer();state.elapsedMs=performance.now()-state.gameStartTime;showResult("clear");}
-function retireGame(){if(state.screen!=="game")return;stopGameTimer();state.elapsedMs=performance.now()-state.gameStartTime;saveLastRetire();showResult("retire");}
+function retireGame(){if(state.screen!=="game")return;stopGameTimer();state.elapsedMs=state.play?performance.now()-state.gameStartTime:0;saveLastRetire();showResult("retire");}
 function showResult(type){state.lastResultType=type;showScreen("result");el.resultList.innerHTML="";resetRankingArea();const elapsed=elapsedSeconds();el.resultElapsed.textContent=t("seconds",{n:elapsed});el.answeredCount.textContent=`${state.results.length} / ${TOTAL_QUESTIONS}`;if(type==="retire"){el.resultStatus.textContent=t("retiredScore");el.finalScoreLabel.textContent=t("finalScore");el.totalScore.textContent=t("retire");el.resultAccuracy.textContent=t("noRecord");el.detailSection.style.display=state.results.length?"block":"none";el.rankingSection.style.display="none";el.rankingSummary.textContent=t("retireRule");el.resultActions.classList.remove("is-hidden");state.results.forEach(addResultItem);setResultActionsVisible(true);prepareDrawingShare();return;}const total=totalScore();el.resultStatus.textContent=t("clear");el.finalScoreLabel.textContent=t("totalScore");el.totalScore.textContent=formatAccuracy(total);el.resultAccuracy.textContent=formatAccuracy(total);el.detailSection.style.display="block";el.rankingSection.style.display="block";state.results.forEach(addResultItem);prepareDrawingShare();saveBestScore(total);updateHomeScore();void submitScoreAndLoadRanking(total,elapsed);}
 function addResultItem(result){const li=document.createElement("li");const name=document.createElement("span");const score=document.createElement("span");name.className="result-name";score.className="result-score";name.textContent=`${result.symbol} ${shapeLabel(result)}`;score.textContent=`${Math.round(Number(result.score)||0)}%`;li.append(name,score);el.resultList.appendChild(li);}
 function totalScore(){if(!state.results.length)return 0;const avg=state.results.reduce((sum,r)=>sum+r.score,0)/state.results.length;return Math.round(avg*10)/10;}

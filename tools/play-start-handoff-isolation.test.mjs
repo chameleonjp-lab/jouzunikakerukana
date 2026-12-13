@@ -84,3 +84,44 @@ for(const kind of ['timer','pagehide','indexeddb request in flight'])test('local
  else for(const [n,fn] of [...callbacks]){callbacks.delete(n);fn();}
  assert.equal(rows.get(prefix+a),raw(981));assert.equal(callbacks.size,0);assert.equal(loads,0);
 });
+
+function drawingWindow(){
+  const events={},timers=[],starts=[],ticks=[];
+  let width=0,now=100,questions=0;
+  const eventHost={addEventListener:(k,f)=>events[k]=f};
+  const ctx={window:eventHost,document:{...eventHost,hidden:false},performance:{now:()=>now},
+    state:{screen:'countdown',flowRevision:1,chosenName:'A',play:null},
+    setTimeout:f=>timers.push(f),showScreen:s=>ctx.state.screen=s,
+    resizeGameCanvas:()=>ctx.state.canvasSize=width,loadQuestion:()=>{questions++;ctx.state.drawingLocked=false},
+    el:{drawCanvas:{parentElement:{},getBoundingClientRect:()=>({width,height:width})},submitButton:{}},
+    rememberPlayerName:()=>{},startGameTimer:()=>ticks.push(now),playStarts:{record:()=>starts.push(now)}};
+  const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert.ok(i>=0&&j>i);return html.slice(i,j)};
+  vm.runInNewContext(slice('window.addEventListener("resize"', 'function preventGestureProblems').split('\n')[0]+'\n'+
+    slice('const playStarts = createPlayStartHandoff(window);','function startGameTimer()').replace('const playStarts = createPlayStartHandoff(window);',''),ctx);
+  return {state:ctx.state,starts,ticks,questions:()=>questions,
+    begin:()=>ctx.startGame(),paint:()=>timers.shift()(),emit:k=>events[k]?.(),
+    hide:v=>ctx.document.hidden=v,layout:v=>width=v,now:v=>now=v};
+}
+
+test('zero-width first question cannot be timed or counted until resize unlocks drawing',()=>{
+  const w=drawingWindow();w.begin();w.paint();assert.deepEqual(w.starts,[]);assert.deepEqual(w.ticks,[]);
+  assert.equal(w.state.drawingLocked,true);
+  w.layout(310);w.now(1500);w.emit('resize');w.emit('resize');w.emit('pageshow');
+  assert.deepEqual(w.starts,[1500]);assert.deepEqual(w.ticks,[1500]);assert.equal(w.questions(),1);
+  assert.equal(w.state.gameStartTime,1500);assert.equal(w.state.play.name,'A');
+  w.now(4300);w.emit('pagehide');w.emit('pageshow');assert.equal(w.state.gameStartTime,1500);
+});
+
+test('hidden before first paint stays uncounted until foreground and page return',()=>{
+  const w=drawingWindow();w.layout(320);w.begin();w.hide(true);w.paint();
+  assert.deepEqual(w.starts,[]);assert.deepEqual(w.ticks,[]);
+  w.emit('pagehide');w.hide(false);w.emit('visibilitychange');assert.deepEqual(w.starts,[]);
+  w.now(2000);w.emit('pageshow');w.emit('visibilitychange');assert.deepEqual(w.starts,[2000]);
+});
+
+test('retire and replay abandon the old pending layout without charging time',()=>{
+  const w=drawingWindow();w.begin();w.state.screen='result';w.layout(300);w.emit('resize');
+  w.state.flowRevision++;w.state.play=null;w.state.screen='countdown';w.begin();w.paint();
+  assert.deepEqual(w.starts,[]);w.now(2700);w.paint();assert.deepEqual(w.starts,[2700]);
+  assert.deepEqual(w.ticks,[2700]);assert.equal(w.questions(),1);
+});
